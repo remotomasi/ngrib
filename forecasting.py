@@ -1,4 +1,6 @@
-import sys 
+import sys
+import os
+import shutil
 sys.path.append('/usr/lib/python3/dist-packages')
 
 # importing openpyxl module
@@ -29,8 +31,10 @@ def to_number(value):
             return value  # non è un numero, lo lascio com'è
     return value
   
-# opening the destination excel file 
+# opening the destination excel file (create it from final.xlsx if missing)
 filename1 = "data/final_forecasting_snow.xlsx"
+if not os.path.exists(filename1):
+    shutil.copy(filename, filename1)
 wb2 = xl.load_workbook(filename1)
 ws2 = wb2.worksheets[0]
   

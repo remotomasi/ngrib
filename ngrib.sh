@@ -6,8 +6,17 @@
 #	by Remo Tomasi
 #################################################################################
 
+set -euo pipefail
+
+# Check if coord.py is in the same directory
+if [ ! -f "coord.py" ]; then
+    echo "Error: coord.py not found in the same directory"
+    exit 1
+fi
+
 set -o errexit # when a command fails, bash exits instead of continuing with the rest of the script
 
+# Check if the coordinates are provided
 if [[ "${1-}" =~ ^-*h(elp)?$ ]]; then
     echo 'Usage: ./ngrib.sh latitude longitude
 (i.e.: ./ngrib.sh 60.75 21.34)
@@ -17,20 +26,40 @@ This is an awesome bash script to download and parse grib2 files for weather for
     exit
 fi
 
+if [[ $# -ne 2 ]]; then
+    echo "Uso: $0 <param1> <param2>" >&2
+    exit 1
+fi
+
+# p1="$1"
+# p2="$2"
 
 #echo -e "Insert latitude and longitude separated by spaces (i.e.: 60.75 21.34)"
 #read lat lon
 lat=$1
 lon=$2
 
+# Execute Python and capture the output - The real NOAA coordinates
+output=$(python3 coord.py "$lat" "$lon") || {
+    echo "Errore nello script Python" >&2
+    exit 1
+}
+
+# Read the two lines into two variables
+{ read -r r1; read -r r2; } <<< "$output"
+
 # calculation of the coordinates of the square area
-lat1=`echo $lat+0.1|bc`
-lat2=`echo $lat-0.1|bc`
-lon1=`echo $lon+0.1|bc`
-lon2=`echo $lon-0.1|bc`
+
+printf "r1: %s\n" "$r1"
+printf "r2: %s\n" "$r2"
+
+lat1=`echo $r1+0.1| cut -d':' -f2 | bc`
+lat2=`echo $r1-0.1| cut -d':' -f2 | bc`
+lon1=`echo $r2+0.1| cut -d':' -f2 | bc`
+lon2=`echo $r2-0.1| cut -d':' -f2 | bc`
 
 #save lat and lon in coordinates file in  way to comparise it to the OLD ones
-echo $lat $lon > coordinates
+echo $r1 $r2 > coordinates
 
 today=$(date +%Y%m%d)
 
@@ -259,6 +288,6 @@ mv -t data final.xlsx simpleWeather.xlsx simpleWeatherSimply.xlsx
 
 # copy final.csv in the data folder
 cp final.csv data	
-# check if python3.13 is installed and if so execute the forecasting.py script
-type -P python3.13 >/dev/null 2>&1 && python3.13 forecasting.py
+# check if python3 is installed and if so execute the forecasting.py script
+type -P python3 >/dev/null 2>&1 && python3 forecasting.py
 
