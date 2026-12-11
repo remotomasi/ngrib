@@ -38,6 +38,12 @@ sudo apt-get install imagemagick
 sudo apt-get install ghostscript
 ```
 
+## Activte the python environment
+Please, activate the python environment in a way to have everything you need to start
+```python
+source .venv/bin/activate
+```
+
 ## Usage
 You have to insert you coordinates after the bash program name, i.e.:
 ```bash
