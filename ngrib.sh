@@ -122,7 +122,7 @@ else # the run date has not changed
 fi
 
 #save lat and lon in coordinates_OLD file in  way to comparise it to the new ones
-echo $lat $lon > coordinates_OLD
+echo $r1 $r2 > coordinates_OLD
 
 # main function divided into 4 in parallel
 # 1° function
