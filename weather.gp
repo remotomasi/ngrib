@@ -91,6 +91,9 @@ set label sprintf("< %3.4g",min_yT) at first min_pos_yT, first min_yT left tc rg
 set label sprintf("Wmax = %3.3g Km/h",max_yW) at graph 0.7,0.97 center font "Arial,10" tc rgb "dark-cyan"
 set label sprintf("Wmean = %3.3g Km/h",mean_yW) at graph 0.45, second mean_yW left font "Arial,10" tc rgb "dark-orange"
 set label sprintf("< %3.4g",max_yW) at first max_pos_yW, second max_yW left tc rgb "blue"
+# Arrow length as a fraction of graph width (negative = graph units),
+# proportional to wind speed; gnuplot itself corrects for the aspect ratio.
+A = 0.004   # graph-width fraction per m/s: increase/decrease to taste
 
 if (gnuplotVersion >= 5.5) {
 	plot 'data.csv' u 1:($98-273.15):($99-273.15) title "" smooth csp with filledcurves between lc "red", \
@@ -98,11 +101,12 @@ if (gnuplotVersion >= 5.5) {
         "" u 1:($99-273.15) smooth csp lc "green" lw 2 axes x1y1 ti "DP", \
         "" u 1:(($98-273.15)>=20?20:1/0) notitle dt 4 lc "black", \
         "" u 1:100 lc "dark-blue" title "Hum" smooth csp axes x1y2, \
-        "" u 139:(10):(0.1*sqrt($101*$101+$102*$102)*3.6*cos(-90-(atan2($101,$102)+180))):(0.1*sqrt($101*$101+$102*$102)*3.6*sin(-90-(atan2($101,$102)+180))) with vectors lw 2 lc rgb "dark-green" title "Wind" axes x2y2, \
-        "" u 139:(10) w p lt 2 pt 7 ps 1.5 notitle axes x2y2, \
+        "" u 1:(15) w p lt 2 pt 7 ps 0.6 notitle axes x1y2, \
+        "" u 1:(15):(-A*sqrt($101**2+$102**2)):(atan2($102,$101)) with arrows head filled size screen 0.008,20 lw 2 lc rgb "dark-green" title "Wind" axes x1y2, \
         "" u 1:(($98-$99)<=2.5 && $100>=85 && (($2>=$86 && $86>=$98) || ($2>=$86 && $79>=$98) || ($2>=$86 && $70>=$98))?($98-$99):1/0):(-($98-$99)>=-2.5 && $100>=85 && (($2>=$86 && $86>=$98) || ($2>=$86 && $79>=$98) || ($2>=$86 && $70>=$98))?-($98-$99):1/0) w filledcurves above y2=2.5 lc "dark-yellow" title "Mist", \
         2.5 dt 2 lc rgb "dark-yellow" lw 1 axes x1y1 notitle, \
         "" u 1:(sqrt($101*$101+$102*$102)*3.6) title "WSpd" smooth csp lw 2 lc "cyan" axes x1y2, \
+        "" u 1:($4>0?($4*3.6):1/0) title "GUST" smooth csplines dt 3 lc rgb "light-green" lw 2 axes x1y2, \
         "" u 1:(max_yW>=118?118:1/0) dt 2 lc rgb "cyan" lw 1 axes x1y2 notitle, \
         "" u 1:(max_yW>=103 && max_yW<=117?103:1/0) dt 2 lc rgb "cyan" lw 1 axes x1y2 notitle, \
         "" u 1:(max_yW>=89 && max_yW<=102?89:1/0) dt 2 lc rgb "cyan" lw 1 axes x1y2 notitle, \
@@ -116,11 +120,12 @@ if (gnuplotVersion >= 5.5) {
         "" u 1:($99-273.15) lc "green" lw 2 axes x1y1 ti "DP", \
         "" u 1:(($98-273.15)>=20?20:1/0) notitle dt 4 lc "black", \
         "" u 1:100 lc "dark-blue" title "Hum" smooth csp axes x1y2, \
-        "" u 139:(10):(0.1*sqrt($101*$101+$102*$102)*3.6*cos(-90-(atan2($101,$102)+180))):(0.1*sqrt($101*$101+$102*$102)*3.6*sin(-90-(atan2($101,$102)+180))) with vectors lw 2 lc rgb "dark-green" title "Wind" axes x2y2, \
-        "" u 139:(10) w p lt 2 pt 7 ps 1.5 notitle axes x2y2, \
+        "" u 1:(15) w p lt 2 pt 7 ps 0.6 notitle axes x1y2, \
+        "" u 1:(15):(-A*sqrt($101**2+$102**2)):(atan2($102,$101)) with arrows head filled size screen 0.008,20 lw 2 lc rgb "dark-green" title "Wind" axes x1y2, \
         "" u 1:(($98-$99)<=2.5 && $100>=85 && (($2>=1000 && $86>=$98) || ($2>=975 && $79>=$98) || ($2>=950 && $70>=$98))?($98-$99):1/0):(-($98-$99)>=-2.5 && $100>=85 && (($2>=1000 && $86>=$98) || ($2>=976 && $79>=$98) || ($2>=950 && $70>=$98))?-($98-$99):1/0) w filledcurves above y2=2.5 lc "dark-yellow" title "Mist", \
         2.5 dt 2 lc rgb "dark-yellow" lw 1 axes x1y1 notitle, \
         "" u 1:(sqrt($101*$101+$102*$102)*3.6) title "WSpd" smooth csp lw 2 lc "cyan" axes x1y2, \
+        "" u 1:($4>0?($4*3.6):1/0) title "GUST" smooth csplines dt 3 lc rgb "light-green" lw 2 axes x1y2, \
         "" u 1:(max_yW>=118?118:1/0) dt 2 lc rgb "cyan" lw 1 axes x1y2 notitle, \
         "" u 1:(max_yW>=103 && max_yW<=117?103:1/0) dt 2 lc rgb "cyan" lw 1 axes x1y2 notitle, \
         "" u 1:(max_yW>=89 && max_yW<=102?89:1/0) dt 2 lc rgb "cyan" lw 1 axes x1y2 notitle, \

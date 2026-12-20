@@ -49,9 +49,14 @@ output=$(python3 coord.py "$lat" "$lon") || {
 { read -r r1; read -r r2; } <<< "$output"
 
 # calculation of the coordinates of the square area
-
+printf "OLD ones:\n"
+printf "lat: %s\n" "$lat"
+printf "lon: %s\n" "$lon"
+printf "\n"
+printf "NEW ones:\n"
 printf "r1: %s\n" "$r1"
 printf "r2: %s\n" "$r2"
+printf "\n"
 
 lat1=`echo $r1+0.1| cut -d':' -f2 | bc`
 lat2=`echo $r1-0.1| cut -d':' -f2 | bc`
@@ -109,16 +114,22 @@ fi
 wget "https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25_1hr.pl?file=gfs.t${hh}z.pgrb2.0p25.anl&lev_0C_isotherm=on&lev_1000_mb=on&lev_10_m_above_ground=on&lev_200_mb=on&lev_2_m_above_ground=on&lev_300_mb=on&lev_400_mb=on&lev_500_mb=on&lev_600_mb=on&lev_700_mb=on&lev_850_mb=on&lev_925_mb=on&lev_950_mb=on&lev_975_mb=on&lev_mean_sea_level=on&var_ABSV=on&var_ACPCP=on&var_APCP=on&var_CAPE=on&var_CFRZR=on&var_CICEP=on&var_CIN=on&var_CPOFP=on&var_CPRAT=on&var_CRAIN=on&var_CSNOW=on&var_DPT=on&var_GUST=on&var_HCDC=on&var_HGT=on&var_HINDEX=on&var_ICEC=on&var_LCDC=on&var_LFTX=on&var_MCDC=on&var_PEVPR=on&var_POT=on&var_PRATE=on&var_PRMSL=on&var_RH=on&var_SNOD=on&var_SUNSD=on&var_TCDC=on&var_TMP=on&var_UGRD=on&var_VGRD=on&var_VIS=on&var_VVEL=on&var_VWSH=on&var_HLCY=on&lev_high_cloud_layer=on&lev_low_cloud_layer=on&lev_middle_cloud_layer=on&lev_tropopause=on&lev_3000-0_m_above_ground=on&subregion=&leftlon=$lon2&rightlon=$lon1&toplat=$lat1&bottomlat=$lat2&dir=%2Fgfs.${today}%2F${hh}%2Fatmos"  2>/dev/null -O - > anlFile
 run="$(./$command anlFile | head -n 1  | cut -d'=' -f2 | cut -c9-10)"
 run_date_new="$(./$command anlFile | head -n 1  | cut -d'=' -f2 | cut -d':' -f1)"
-run_date_old="$(./$command anlFile_OLD | head -n 1  | cut -d'=' -f2 | cut -d':' -f1)"
-
-
-if [ "$run_date_new" != "$run_date_old" ] || ! diff -q coordinates coordinates_OLD > /dev/null 2>&1; then # check if the run date has changed
-    echo $lat $lon
-	echo "Run date has changed" # we have new data
-    cp anlFile anlFile_OLD # copy the new anlFile to anlFile_OLD
-else # the run date has not changed
-    echo "Run date has not changed"
-	exit 0 # exit the script if the run date has not changed: we already have the data
+run_date_old=""
+if [ -f anlFile_OLD ]; then
+    run_date_old="$(./$command anlFile_OLD | head -n 1  | cut -d'=' -f2 | cut -d':' -f1)"
+fi
+if [ "$run_date_old" != "" ]; then
+	if [ "$run_date_new" != "$run_date_old" ] || ! diff -q coordinates coordinates_OLD > /dev/null 2>&1; then # check if the run date has changed
+		# echo $lat $lon
+		echo "Run date has changed" # we have new data
+		cp anlFile anlFile_OLD # copy the new anlFile to anlFile_OLD
+	else # the run date has not changed
+		# echo $lat $lon
+		echo "Run date has not changed"
+		exit 0 # exit the script if the run date has not changed: we already have the data
+	fi
+else
+	cp anlFile anlFile_OLD # copy the new anlFile to anlFile_OLD
 fi
 
 #save lat and lon in coordinates_OLD file in  way to comparise it to the new ones
@@ -233,15 +244,15 @@ plot_scripts=(
 
 for script in "${plot_scripts[@]}"; do
     out="graphs/${script%.*}.png"
-    gnuplot -e "run=$run;lat=$lat;lon=$lon" "./$script" > "$out"
+    gnuplot -e "run=$run;lat=$r1;lon=$r2" "./$script" > "$out"
 done
 
 convert \( graphs/weather.png graphs/health.png graphs/pressureWind.png  -append \) \( graphs/temperatures.png graphs/hgt.png graphs/precTypes.png -append \) \( graphs/cape-lftx.png graphs/kindex.png graphs/precipitations.png -append \) \( graphs/stability.png graphs/clouds.png -append \) +append graphs/weatherForecastFinal.png
 
 # save the final weather forecast image and data with lat, lon, date and run in the save folder
 ts=$(date +%d%m%Y)
-[[ ! -f "save/weatherForecast_${lat}#${lon}_${ts}-${run}z.png" ]] && cp graphs/weatherForecastFinal.png "save/weatherForecast_${lat}#${lon}_${ts}-${run}z.png"
-[[ ! -f "save/final_forecasting_snow_${lat}#${lon}_${ts}-${run}z.xlsx" ]] && cp data/final_forecasting_snow.xlsx "save/final_forecasting_snow_${lat}#${lon}_${ts}-${run}z.xlsx"
+[[ ! -f "save/weatherForecast_${r1}#${r2}_${ts}-${run}z.png" ]] && cp graphs/weatherForecastFinal.png "save/weatherForecast_${r1}#${r2}_${ts}-${run}z.png"
+[[ ! -f "save/final_forecasting_snow_${r1}#${r2}_${ts}-${run}z.xlsx" ]] && cp data/final_forecasting_snow.xlsx "save/final_forecasting_snow_${r1}#${r2}_${ts}-${run}z.xlsx"
 
 
 # not simple weather
